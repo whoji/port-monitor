@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Local Port Monitor — 本地开发端口监控</title>
+<title>Local Port Monitor — Dev Server &amp; Port Manager</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <style>
   :root {
@@ -234,7 +234,7 @@
     border-radius: 8px;
     padding: 6px 10px 6px 30px;
     font-size: 13px;
-    width: 240px;
+    width: 255px;
     outline: none;
     transition: border-color 0.15s;
   }
@@ -322,8 +322,15 @@
   }
 
   .btn-icon {
-    padding: 5px 7px;
-    border-radius: 6px;
+    padding: 5px 8px;
+    border-radius: 7px;
+  }
+
+  .lang-btn {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    font-family: var(--mono);
   }
 
   select.ctrl-select {
@@ -775,74 +782,75 @@
 <div class="wrap">
   <header>
     <div class="brand">
-      <div class="logo"><img src="/favicon.svg" alt="My Computer" /></div>
+      <div class="logo"><img src="/favicon.svg" alt="Local Port Monitor" /></div>
       <div>
         <h1>Local Port Monitor</h1>
-        <div class="sub">本地开发端口 &amp; npm run dev 实例监控面板</div>
+        <div class="sub" id="brandSub">Local dev server &amp; localhost port dashboard</div>
       </div>
     </div>
     <div class="header-actions">
-      <div class="switch-wrap" id="autostartToggle" title="切换 Windows 开机自动静默启动">
-        <span>开机自启</span>
+      <div class="switch-wrap" id="autostartToggle" title="Toggle silent Windows login auto-start">
+        <span id="autostartLabel">Auto-start</span>
         <div class="switch" id="autostartSwitch"></div>
       </div>
-      <div class="switch-wrap" id="fastKillToggle" title="开启后点击“强行关闭”将直接结束进程，无需二次确认">
-        <span>免确认强杀</span>
+      <div class="switch-wrap" id="fastKillToggle" title="Kill immediately on click without confirmation">
+        <span id="fastKillLabel">Instant Kill</span>
         <div class="switch" id="fastKillSwitch"></div>
       </div>
-      <button class="btn btn-icon" id="themeBtn" title="切换明暗主题">🌙</button>
+      <button class="btn lang-btn" id="langBtn" title="Switch language / 切换语言">中文</button>
+      <button class="btn btn-icon" id="themeBtn" title="Toggle light/dark theme">🌙</button>
       <button class="btn btn-primary" id="refreshBtn">
         <svg id="refreshIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
-        刷新
+        <span id="refreshLabel">Refresh</span>
       </button>
     </div>
   </header>
 
   <section class="stats">
     <div class="stat-card">
-      <div class="stat-label"><span>运行中的开发服务</span><span>DEV</span></div>
+      <div class="stat-label"><span id="lblDevCount">Active Dev Servers</span><span>DEV</span></div>
       <div class="stat-val" id="statDevCount">-</div>
-      <div class="stat-meta" id="statAllCount">全部监听端口: -</div>
+      <div class="stat-meta" id="statAllCount">All listening ports: -</div>
     </div>
     <div class="stat-card">
-      <div class="stat-label"><span>开发服务总内存</span><span>RAM</span></div>
+      <div class="stat-label"><span id="lblDevMem">Dev Server RAM</span><span>RAM</span></div>
       <div class="stat-val" id="statDevMem">-</div>
-      <div class="stat-meta">包含 npm / cmd 包装进程树</div>
+      <div class="stat-meta" id="lblDevMemMeta">Includes npm / cmd wrapper trees</div>
     </div>
     <div class="stat-card">
-      <div class="stat-label"><span>运行最久实例</span><span>UPTIME</span></div>
+      <div class="stat-label"><span id="lblOldest">Longest Running</span><span>UPTIME</span></div>
       <div class="stat-val" id="statOldest">-</div>
       <div class="stat-meta" id="statOldestName">-</div>
     </div>
     <div class="stat-card">
-      <div class="stat-label"><span>本监控占用</span><span>SELF</span></div>
+      <div class="stat-label"><span id="lblSelfMem">Monitor Footprint</span><span>SELF</span></div>
       <div class="stat-val" id="statSelfMem">-</div>
-      <div class="stat-meta" id="statScanMs">扫描耗时: - · 闲置 0% CPU</div>
+      <div class="stat-meta" id="statScanMs">Scan: - · 0% idle CPU</div>
     </div>
   </section>
 
   <section class="toolbar">
     <div class="toolbar-left">
       <div class="tabs">
-        <button class="tab active" data-mode="dev">开发服务 (Dev)</button>
-        <button class="tab" data-mode="all">全部端口 (All)</button>
+        <button class="tab active" data-mode="dev" id="tabDev">Dev Servers</button>
+        <button class="tab" data-mode="all" id="tabAll">All Ports</button>
       </div>
       <div class="search-box">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input id="searchInput" type="text" placeholder="搜索端口、项目名、标题、命令..." />
+        <input id="searchInput" type="text" placeholder="Search port, project, title, command..." />
       </div>
-      <button class="btn btn-chip" id="staleFilterBtn" title="仅显示运行超过 24 小时的实例">超过 24h</button>
+      <button class="btn btn-chip" id="staleFilterBtn" title="Show only instances running over 24 hours">&gt; 24h</button>
     </div>
 
     <div class="toolbar-right">
-      <button class="btn btn-chip" id="selectStaleBtn" title="一键勾选所有运行超过 24 小时的开发服务">勾选 &gt;24h 实例</button>
+      <button class="btn btn-chip" id="selectStaleBtn" title="Select all dev servers running over 24 hours">Select &gt; 24h</button>
       <label style="font-size:12px;color:var(--text-muted);display:flex;align-items:center;gap:5px;">
-        自动刷新
+        <span id="autoRefreshLabel">Auto-refresh</span>
         <select class="ctrl-select" id="autoRefreshSelect">
-          <option value="0">关闭 (最省资源)</option>
-          <option value="10">10 秒</option>
-          <option value="30" selected>30 秒</option>
-          <option value="60">60 秒</option>
+          <option value="0" id="optRefreshOff">Off (Zero polling)</option>
+          <option value="10" id="optRefresh10">10s</option>
+          <option value="30" id="optRefresh30" selected>30s</option>
+          <option value="60" id="optRefresh60">60s</option>
         </select>
       </label>
     </div>
@@ -850,12 +858,12 @@
 
   <section class="batch-bar" id="batchBar">
     <div>
-      <strong id="batchCountText">已选择 0 个实例</strong>
+      <strong id="batchCountText">0 selected</strong>
       <span style="font-size:12.5px;color:var(--text-muted);margin-left:8px;" id="batchMemText"></span>
     </div>
     <div style="display:flex;gap:8px;align-items:center;">
-      <button class="btn" id="clearSelBtn">取消选择</button>
-      <button class="btn btn-danger-solid" id="batchKillBtn">强行关闭选中</button>
+      <button class="btn" id="clearSelBtn">Clear</button>
+      <button class="btn btn-danger-solid" id="batchKillBtn">Force Kill Selected</button>
     </div>
   </section>
 
@@ -864,25 +872,25 @@
       <table>
         <thead>
           <tr>
-            <th style="width:36px;"><input type="checkbox" id="selectAllCb" title="全选当前列表可关闭实例" /></th>
-            <th class="sortable" data-sort="port">URL / 端口 <span class="sort-ind"></span></th>
-            <th class="sortable" data-sort="name">项目名称 / 类型 <span class="sort-ind"></span></th>
-            <th class="sortable" data-sort="title">Web App Title <span class="sort-ind"></span></th>
-            <th class="sortable" data-sort="uptime">运行了多久 <span class="sort-ind"></span></th>
-            <th class="sortable" data-sort="memory">内存占用 <span class="sort-ind"></span></th>
-            <th style="text-align:right;">操作</th>
+            <th style="width:36px;"><input type="checkbox" id="selectAllCb" title="Select all killable instances" /></th>
+            <th class="sortable" data-sort="port"><span id="thPort">URL / Port</span> <span class="sort-ind"></span></th>
+            <th class="sortable" data-sort="name"><span id="thName">Project / Stack</span> <span class="sort-ind"></span></th>
+            <th class="sortable" data-sort="title"><span id="thTitle">Web App Title</span> <span class="sort-ind"></span></th>
+            <th class="sortable" data-sort="uptime"><span id="thUptime">Uptime</span> <span class="sort-ind"></span></th>
+            <th class="sortable" data-sort="memory"><span id="thMemory">Memory</span> <span class="sort-ind"></span></th>
+            <th style="text-align:right;" id="thAction">Action</th>
           </tr>
         </thead>
         <tbody id="tableBody">
-          <tr><td colspan="7" class="empty-state">正在扫描本地端口...</td></tr>
+          <tr><td colspan="7" class="empty-state" id="loadingCell">Scanning local ports...</td></tr>
         </tbody>
       </table>
     </div>
   </section>
 
   <footer>
-    <div id="footerInfo">按需扫描：关闭本页面后后台零轮询、零 CPU 占用。</div>
-    <div id="lastUpdated">上次更新: -</div>
+    <div id="footerInfo">On-demand scanning: zero background polling and 0% CPU when this tab is closed.</div>
+    <div id="lastUpdated">Last updated: -</div>
   </footer>
 </div>
 
@@ -890,15 +898,202 @@
 
 <script>
 (() => {
+  const I18N = {
+    en: {
+      htmlLang: 'en',
+      pageTitle: 'Local Port Monitor — Dev Server & Port Manager',
+      brandSub: 'Local dev server & localhost port dashboard',
+      autostartLabel: 'Auto-start',
+      autostartTip: 'Toggle silent startup on Windows login',
+      fastKillLabel: 'Instant Kill',
+      fastKillTip: 'Kill immediately on click without confirmation',
+      langBtn: '中文',
+      langBtnTip: 'Switch to Chinese (中文)',
+      themeTip: 'Toggle light / dark theme',
+      refreshLabel: 'Refresh',
+      lblDevCount: 'Active Dev Servers',
+      allListening: (n) => `All listening ports: ${n}`,
+      lblDevMem: 'Dev Server RAM',
+      lblDevMemMeta: 'Includes npm / cmd wrapper trees',
+      lblOldest: 'Longest Running',
+      noActiveDev: 'No active dev servers',
+      lblSelfMem: 'Monitor Footprint',
+      scanMeta: (ms) => `Last scan ${ms ?? '-'} ms · 0% idle CPU`,
+      tabDev: 'Dev Servers',
+      tabAll: 'All Ports',
+      searchPlaceholder: 'Search port, project, title, command...',
+      staleFilter: '> 24h',
+      staleFilterTip: 'Show only instances running over 24 hours',
+      selectStale: 'Select > 24h',
+      selectStaleTip: 'Select all dev servers running over 24 hours',
+      autoRefreshLabel: 'Auto-refresh',
+      optRefreshOff: 'Off (Zero polling)',
+      optRefresh10: '10s',
+      optRefresh30: '30s',
+      optRefresh60: '60s',
+      clearSel: 'Clear',
+      batchKill: 'Force Kill Selected',
+      batchSelected: (n) => `${n} instance${n === 1 ? '' : 's'} selected`,
+      batchEstMem: (mem) => `Est. ${mem} RAM freed`,
+      selectAllTip: 'Select all killable instances in view',
+      thPort: 'URL / Port',
+      thName: 'Project / Stack',
+      thTitle: 'Web App Title',
+      thUptime: 'Uptime',
+      thMemory: 'Memory',
+      thAction: 'Action',
+      scanning: 'Scanning local ports...',
+      emptyFilteredTitle: 'No matching port instances',
+      emptyCleanTitle: 'No running local dev servers 🎉',
+      emptyDevBody: 'All npm run dev / Vite / Node / Python ports are clean. Switch to "All Ports" to inspect system or app listeners.',
+      emptyAllBody: 'No listening ports matched your filter.',
+      copyUrlTip: 'Copy URL',
+      copiedUrl: (u) => `Copied ${u}`,
+      noPageTitle: '(No page title)',
+      nonHttp: '(Non-HTTP service)',
+      procsCount: (n) => `${n} procs`,
+      procsCountTip: 'Includes parent npm/cmd wrapper & child processes; Force Kill cleans the whole tree',
+      badgeSelf: 'This App',
+      badgeProtected: 'Protected',
+      badgeProtectedTip: 'Protected system process',
+      btnKill: 'Force Kill',
+      btnConfirmKill: 'Confirm?',
+      btnKilling: 'Killing...',
+      toggleDetailTip: 'Show command line & process tree',
+      startedAt: (t) => `Started ${t}`,
+      unknown: 'Unknown',
+      detailCwd: 'Working Directory / Project Path',
+      detailCmd: 'Command Line',
+      detailTree: 'Process Tree (Force Kill terminates this entire tree without touching your terminal or IDE)',
+      detailNoAccess: '(Unavailable or access denied)',
+      badgeKillRoot: 'Kill Root',
+      badgeListener: 'Listener',
+      footerInfo: 'On-demand scanning: zero background polling and 0% CPU when this tab is closed.',
+      lastUpdated: (t) => `Last updated: ${t}`,
+      toastScanErr: (m) => `Refresh failed: ${m}`,
+      toastKilledOne: (name, port, pid) => `Force killed ${name} (:${port}, PID ${pid})`,
+      toastKillFail: (pid, err) => err || `Failed to terminate PID ${pid}`,
+      toastReqErr: (m) => `Request failed: ${m}`,
+      confirmBatch: (n) => `Force kill ${n} selected server instance${n === 1 ? '' : 's'}?`,
+      toastBatchDone: (ok, fail) => fail ? `Killed ${ok} instance(s) (${fail} failed)` : `Successfully killed ${ok} instance(s)`,
+      toastBatchNone: 'Failed to terminate selected instances',
+      toastBatchErr: (m) => `Batch kill failed: ${m}`,
+      toastAutoOn: 'Boot auto-start enabled (Windows Startup)',
+      toastAutoOff: 'Boot auto-start disabled',
+      toastAutoErr: (m) => `Failed to update auto-start: ${m}`,
+      toastNoStale: 'No dev servers have been running for over 24 hours',
+      fmtDuration: (d, h, m, s) => {
+        if (d > 0) return `${d}d ${h}h`;
+        if (h > 0) return `${h}h ${m}m`;
+        if (m > 0) return `${m}m ${String(s).padStart(2, '0')}s`;
+        return `${s}s`;
+      },
+      timeLocale: 'en-US',
+    },
+    zh: {
+      htmlLang: 'zh-CN',
+      pageTitle: 'Local Port Monitor — 本地开发端口监控',
+      brandSub: '本地开发端口 & npm run dev 实例监控面板',
+      autostartLabel: '开机自启',
+      autostartTip: '切换 Windows 开机自动静默启动',
+      fastKillLabel: '免确认强杀',
+      fastKillTip: '开启后点击“强行关闭”将直接结束进程，无需二次确认',
+      langBtn: 'EN',
+      langBtnTip: 'Switch to English',
+      themeTip: '切换明暗主题',
+      refreshLabel: '刷新',
+      lblDevCount: '运行中的开发服务',
+      allListening: (n) => `全部监听端口: ${n}`,
+      lblDevMem: '开发服务总内存',
+      lblDevMemMeta: '包含 npm / cmd 包装进程树',
+      lblOldest: '运行最久实例',
+      noActiveDev: '暂无运行中的开发服务',
+      lblSelfMem: '本监控占用',
+      scanMeta: (ms) => `本次扫描 ${ms ?? '-'} ms · 闲置 0% CPU`,
+      tabDev: '开发服务 (Dev)',
+      tabAll: '全部端口 (All)',
+      searchPlaceholder: '搜索端口、项目名、标题、命令...',
+      staleFilter: '超过 24h',
+      staleFilterTip: '仅显示运行超过 24 小时的实例',
+      selectStale: '勾选 >24h 实例',
+      selectStaleTip: '一键勾选所有运行超过 24 小时的开发服务',
+      autoRefreshLabel: '自动刷新',
+      optRefreshOff: '关闭 (最省资源)',
+      optRefresh10: '10 秒',
+      optRefresh30: '30 秒',
+      optRefresh60: '60 秒',
+      clearSel: '取消选择',
+      batchKill: '强行关闭选中',
+      batchSelected: (n) => `已选择 ${n} 个实例`,
+      batchEstMem: (mem) => `预计释放约 ${mem} 内存`,
+      selectAllTip: '全选当前列表可关闭实例',
+      thPort: 'URL / 端口',
+      thName: '项目名称 / 类型',
+      thTitle: 'Web App Title',
+      thUptime: '运行了多久',
+      thMemory: '内存占用',
+      thAction: '操作',
+      scanning: '正在扫描本地端口...',
+      emptyFilteredTitle: '没有匹配的端口实例',
+      emptyCleanTitle: '当前没有运行中的本地开发服务 🎉',
+      emptyDevBody: '所有 npm run dev / Vite / Node / Python 端口都很干净。你可以切换到「全部端口」查看系统或其他应用端口。',
+      emptyAllBody: '未发现符合条件的监听端口。',
+      copyUrlTip: '复制 URL',
+      copiedUrl: (u) => `已复制 ${u}`,
+      noPageTitle: '(无页面标题)',
+      nonHttp: '(非网页服务)',
+      procsCount: (n) => `${n} 进程`,
+      procsCountTip: '包含父级 npm/cmd 包装及子进程，强杀时将一并清理',
+      badgeSelf: '本面板',
+      badgeProtected: '系统保护',
+      badgeProtectedTip: '系统关键进程已保护',
+      btnKill: '强行关闭',
+      btnConfirmKill: '确认强杀?',
+      btnKilling: '关闭中...',
+      toggleDetailTip: '查看命令与进程树',
+      startedAt: (t) => `启动于 ${t}`,
+      unknown: '未知',
+      detailCwd: '工作目录 / 项目路径',
+      detailCmd: '启动命令行',
+      detailTree: '关联进程树 (强行关闭将终止整棵树，释放全部内存，不影响终端/IDE)',
+      detailNoAccess: '(无权限或不可用)',
+      badgeKillRoot: '强杀根节点',
+      badgeListener: '监听端口',
+      footerInfo: '按需扫描：关闭本页面后后台零轮询、零 CPU 占用。',
+      lastUpdated: (t) => `上次更新: ${t}`,
+      toastScanErr: (m) => `刷新失败: ${m}`,
+      toastKilledOne: (name, port, pid) => `已强行关闭 ${name} (:${port}, PID ${pid})`,
+      toastKillFail: (pid, err) => err || `关闭 PID ${pid} 失败`,
+      toastReqErr: (m) => `请求失败: ${m}`,
+      confirmBatch: (n) => `确定要强行关闭选中的 ${n} 个服务实例吗？`,
+      toastBatchDone: (ok, fail) => fail ? `成功关闭 ${ok} 个实例（${fail} 个失败）` : `成功关闭 ${ok} 个实例`,
+      toastBatchNone: '未能关闭选中的实例',
+      toastBatchErr: (m) => `批量关闭失败: ${m}`,
+      toastAutoOn: '已开启开机自动运行 (Windows Startup)',
+      toastAutoOff: '已关闭开机自动运行',
+      toastAutoErr: (m) => `设置失败: ${m}`,
+      toastNoStale: '当前没有运行超过 24 小时的开发服务',
+      fmtDuration: (d, h, m, s) => {
+        if (d > 0) return `${d}天 ${h}小时`;
+        if (h > 0) return `${h}小时 ${m}分`;
+        if (m > 0) return `${m}分 ${String(s).padStart(2, '0')}秒`;
+        return `${s}秒`;
+      },
+      timeLocale: 'zh-CN',
+    },
+  };
+
+  const savedLang = localStorage.getItem('pm_lang');
   const state = {
-    mode: 'dev',            // 'dev' | 'all'
+    lang: savedLang === 'zh' ? 'zh' : 'en', // Default English, remembers user choice
+    mode: 'dev',
     instances: [],
     summary: null,
     autostart: { enabled: false, path: '' },
     search: '',
     staleOnly: false,
     sortKey: 'uptime',
-    sortDir: 'desc',        // oldest first so forgotten dev servers stand out!
+    sortDir: 'desc',
     selectedPids: new Set(),
     expandedKeys: new Set(),
     confirmingPid: null,
@@ -907,8 +1102,11 @@
     refreshSec: Number(localStorage.getItem('pm_refresh_sec') ?? 30),
     refreshTimer: null,
     lastFetchTime: 0,
+    scanMs: null,
     loading: false,
   };
+
+  const t = () => I18N[state.lang];
 
   // Theme init
   const savedTheme = localStorage.getItem('pm_theme') || 'dark';
@@ -916,6 +1114,59 @@
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  function applyStaticTranslations() {
+    const tr = t();
+    document.documentElement.lang = tr.htmlLang;
+    document.title = tr.pageTitle;
+    $('brandSub').textContent = tr.brandSub;
+    $('autostartLabel').textContent = tr.autostartLabel;
+    $('autostartToggle').title = tr.autostartTip;
+    $('fastKillLabel').textContent = tr.fastKillLabel;
+    $('fastKillToggle').title = tr.fastKillTip;
+    $('langBtn').textContent = tr.langBtn;
+    $('langBtn').title = tr.langBtnTip;
+    $('themeBtn').title = tr.themeTip;
+    $('refreshLabel').textContent = tr.refreshLabel;
+
+    $('lblDevCount').textContent = tr.lblDevCount;
+    $('lblDevMem').textContent = tr.lblDevMem;
+    $('lblDevMemMeta').textContent = tr.lblDevMemMeta;
+    $('lblOldest').textContent = tr.lblOldest;
+    $('lblSelfMem').textContent = tr.lblSelfMem;
+
+    $('tabDev').textContent = tr.tabDev;
+    $('tabAll').textContent = tr.tabAll;
+    $('searchInput').placeholder = tr.searchPlaceholder;
+    $('staleFilterBtn').textContent = tr.staleFilter;
+    $('staleFilterBtn').title = tr.staleFilterTip;
+    $('selectStaleBtn').textContent = tr.selectStale;
+    $('selectStaleBtn').title = tr.selectStaleTip;
+    $('autoRefreshLabel').textContent = tr.autoRefreshLabel;
+    $('optRefreshOff').textContent = tr.optRefreshOff;
+    $('optRefresh10').textContent = tr.optRefresh10;
+    $('optRefresh30').textContent = tr.optRefresh30;
+    $('optRefresh60').textContent = tr.optRefresh60;
+
+    $('clearSelBtn').textContent = tr.clearSel;
+    $('batchKillBtn').textContent = tr.batchKill;
+    $('selectAllCb').title = tr.selectAllTip;
+
+    $('thPort').textContent = tr.thPort;
+    $('thName').textContent = tr.thName;
+    $('thTitle').textContent = tr.thTitle;
+    $('thUptime').textContent = tr.thUptime;
+    $('thMemory').textContent = tr.thMemory;
+    $('thAction').textContent = tr.thAction;
+
+    $('footerInfo').textContent = tr.footerInfo;
+    if (state.lastFetchTime) {
+      const timeStr = new Date(state.lastFetchTime).toLocaleTimeString(tr.timeLocale, { hour12: false });
+      $('lastUpdated').textContent = tr.lastUpdated(timeStr);
+    } else {
+      $('lastUpdated').textContent = tr.lastUpdated('-');
+    }
+  }
 
   function formatBytes(bytes) {
     if (!bytes || bytes <= 0) return '0 MB';
@@ -926,15 +1177,12 @@
   }
 
   function formatDuration(sec) {
-    if (sec == null || sec < 0) return '未知';
+    if (sec == null || sec < 0) return t().unknown;
     const d = Math.floor(sec / 86400);
     const h = Math.floor((sec % 86400) / 3600);
     const m = Math.floor((sec % 3600) / 60);
     const s = Math.floor(sec % 60);
-    if (d > 0) return `${d}天 ${h}小时`;
-    if (h > 0) return `${h}小时 ${m}分`;
-    if (m > 0) return `${m}分 ${String(s).padStart(2, '0')}秒`;
-    return `${s}秒`;
+    return t().fmtDuration(d, h, m, s);
   }
 
   function formatStartTime(ts) {
@@ -1002,7 +1250,6 @@
 
     const dir = state.sortDir === 'asc' ? 1 : -1;
     list.sort((a, b) => {
-      // Keep self monitor at the bottom in "all" mode
       if (a.is_self !== b.is_self) return a.is_self ? 1 : -1;
       let va, vb;
       switch (state.sortKey) {
@@ -1022,15 +1269,15 @@
   }
 
   function renderStats() {
+    const tr = t();
     const s = state.summary;
     if (!s) return;
     $('statDevCount').textContent = s.dev_count;
-    $('statAllCount').textContent = `全部监听端口: ${s.all_count}`;
+    $('statAllCount').textContent = tr.allListening(s.all_count);
     $('statDevMem').textContent = formatBytes(s.dev_memory_bytes);
     $('statSelfMem').textContent = formatBytes(s.self_memory_bytes);
-    $('statScanMs').textContent = `本次扫描 ${state.scanMs ?? '-'} ms · 闲置 0% CPU`;
+    $('statScanMs').textContent = tr.scanMeta(state.scanMs);
 
-    // Find oldest dev server
     const devs = state.instances.filter((i) => i.is_dev && i.uptime_seconds != null);
     if (devs.length > 0) {
       devs.sort((a, b) => (b.uptime_seconds || 0) - (a.uptime_seconds || 0));
@@ -1039,7 +1286,7 @@
       $('statOldestName').textContent = `${top.name} (:${top.port})`;
     } else {
       $('statOldest').textContent = '0';
-      $('statOldestName').textContent = '暂无运行中的开发服务';
+      $('statOldestName').textContent = tr.noActiveDev;
     }
 
     $('autostartSwitch').classList.toggle('on', !!state.autostart.enabled);
@@ -1047,6 +1294,7 @@
   }
 
   function renderBatchBar(filtered) {
+    const tr = t();
     const validPids = new Set(filtered.filter((i) => !i.protected && !i.is_self).map((i) => i.pid));
     for (const p of Array.from(state.selectedPids)) {
       if (!validPids.has(p)) state.selectedPids.delete(p);
@@ -1062,8 +1310,8 @@
           mem += inst.tree_memory_bytes || 0;
         }
       }
-      $('batchCountText').textContent = `已选择 ${count} 个实例`;
-      $('batchMemText').textContent = `预计释放约 ${formatBytes(mem)} 内存`;
+      $('batchCountText').textContent = tr.batchSelected(count);
+      $('batchMemText').textContent = tr.batchEstMem(formatBytes(mem));
     }
     const selectableCount = validPids.size;
     $('selectAllCb').checked = selectableCount > 0 && count === selectableCount;
@@ -1082,6 +1330,7 @@
   }
 
   function renderTable() {
+    const tr = t();
     const filtered = getFilteredInstances();
     renderSortHeaders();
     renderBatchBar(filtered);
@@ -1091,8 +1340,8 @@
       tbody.innerHTML = `
         <tr>
           <td colspan="7" class="empty-state">
-            <h3>${state.search || state.staleOnly ? '没有匹配的端口实例' : '当前没有运行中的本地开发服务 🎉'}</h3>
-            <div>${state.mode === 'dev' ? '所有 npm run dev / Vite / Node / Python 端口都很干净。你可以切换到「全部端口」查看系统或其他应用端口。' : '未发现符合条件的监听端口。'}</div>
+            <h3>${esc(state.search || state.staleOnly ? tr.emptyFilteredTitle : tr.emptyCleanTitle)}</h3>
+            <div>${esc(state.mode === 'dev' ? tr.emptyDevBody : tr.emptyAllBody)}</div>
           </td>
         </tr>`;
       return;
@@ -1120,18 +1369,18 @@
 
       const titleText = inst.title
         ? `<div class="app-title" title="${esc(inst.title)}">${esc(inst.title)}</div>`
-        : `<div class="app-title empty">${inst.is_http ? '(无页面标题)' : '(非网页服务)'}</div>`;
+        : `<div class="app-title empty">${esc(inst.is_http ? tr.noPageTitle : tr.nonHttp)}</div>`;
 
       const treeCountBadge = inst.tree_pids && inst.tree_pids.length > 1
-        ? `<span class="badge badge-dim" title="包含父级 npm/cmd 包装及子进程，强杀时将一并清理">${inst.tree_pids.length} 进程</span>`
+        ? `<span class="badge badge-dim" title="${esc(tr.procsCountTip)}">${esc(tr.procsCount(inst.tree_pids.length))}</span>`
         : '';
 
       const actionHtml = inst.is_self
-        ? `<span class="badge badge-http">本面板</span>`
+        ? `<span class="badge badge-http">${esc(tr.badgeSelf)}</span>`
         : inst.protected
-          ? `<span class="badge badge-dim" title="系统关键进程已保护">系统保护</span>`
+          ? `<span class="badge badge-dim" title="${esc(tr.badgeProtectedTip)}">${esc(tr.badgeProtected)}</span>`
           : `<button class="btn btn-danger kill-btn ${isConfirming ? 'confirming' : ''}" data-kill-pid="${inst.pid}" data-kill-name="${esc(inst.name)}" data-kill-port="${inst.port}">
-               ${isConfirming ? '确认强杀?' : '强行关闭'}
+               ${esc(isConfirming ? tr.btnConfirmKill : tr.btnKill)}
              </button>`;
 
       rowsHtml.push(`
@@ -1142,7 +1391,7 @@
           <td>
             <div class="url-cell">
               <a class="url-link" href="${esc(inst.url)}" target="_blank" rel="noopener noreferrer">${esc(inst.url.replace(/^http:\/\//, ''))}</a>
-              <button class="copy-btn" data-copy="${esc(inst.url)}" title="复制 URL">📋</button>
+              <button class="copy-btn" data-copy="${esc(inst.url)}" title="${esc(tr.copyUrlTip)}">📋</button>
             </div>
             <div class="bind-badges">${bindBadges}${httpBadge}</div>
           </td>
@@ -1162,9 +1411,9 @@
           </td>
           <td>
             <div class="uptime ${uptimeClass(liveUp)}" data-uptime-pid="${inst.pid}" data-base-uptime="${inst.uptime_seconds ?? ''}">
-              ${formatDuration(liveUp)}
+              ${esc(formatDuration(liveUp))}
             </div>
-            <div class="uptime-sub">${inst.create_time ? '启动于 ' + formatStartTime(inst.create_time) : ''}</div>
+            <div class="uptime-sub">${inst.create_time ? esc(tr.startedAt(formatStartTime(inst.create_time))) : ''}</div>
           </td>
           <td>
             <div class="mem-val">${formatBytes(memBytes)}</div>
@@ -1172,7 +1421,7 @@
           </td>
           <td>
             <div class="action-cell">
-              <button class="btn btn-icon" data-toggle-detail="${rowKey}" title="查看命令与进程树">${isExpanded ? '▴' : '▾'}</button>
+              <button class="btn btn-icon" data-toggle-detail="${rowKey}" title="${esc(tr.toggleDetailTip)}">${isExpanded ? '▴' : '▾'}</button>
               ${actionHtml}
             </div>
           </td>
@@ -1181,22 +1430,22 @@
           <td colspan="7">
             <div class="detail-box">
               <div>
-                <div class="detail-item-label">工作目录 / 项目路径</div>
-                <div class="detail-code">${esc(inst.project_dir || inst.cwd || '(无权限或不可用)')}</div>
+                <div class="detail-item-label">${esc(tr.detailCwd)}</div>
+                <div class="detail-code">${esc(inst.project_dir || inst.cwd || tr.detailNoAccess)}</div>
               </div>
               <div>
-                <div class="detail-item-label">启动命令行</div>
-                <div class="detail-code">${esc(inst.cmdline || inst.exe_path || '(无权限读取)')}</div>
+                <div class="detail-item-label">${esc(tr.detailCmd)}</div>
+                <div class="detail-code">${esc(inst.cmdline || inst.exe_path || tr.detailNoAccess)}</div>
               </div>
               <div style="grid-column: 1 / -1;">
-                <div class="detail-item-label">关联进程树 (强行关闭将终止整棵树，释放全部内存，不影响终端/IDE)</div>
+                <div class="detail-item-label">${esc(tr.detailTree)}</div>
                 <div class="tree-list">
                   ${(inst.tree_nodes || []).map((n) => `
                     <div class="tree-node">
                       <span>
                         <strong>PID ${n.pid}</strong> · ${esc(n.name)}
-                        ${n.is_kill_root ? '<span class="badge badge-warn">强杀根节点</span>' : ''}
-                        ${n.is_listener ? '<span class="badge badge-http">监听端口</span>' : ''}
+                        ${n.is_kill_root ? `<span class="badge badge-warn">${esc(tr.badgeKillRoot)}</span>` : ''}
+                        ${n.is_listener ? `<span class="badge badge-http">${esc(tr.badgeListener)}</span>` : ''}
                         <span style="color:var(--text-dim);margin-left:6px;">${esc((n.cmdline || '').slice(0, 120))}</span>
                       </span>
                       <span>${formatBytes(n.memory_bytes)}</span>
@@ -1221,7 +1470,7 @@
       const url = `/api/instances?all=${state.mode === 'all' ? '1' : '0'}`;
       const resp = await fetch(url, { cache: 'no-store' });
       const data = await resp.json();
-      if (!data.ok) throw new Error(data.error || '扫描失败');
+      if (!data.ok) throw new Error(data.error || 'Scan failed');
       state.instances = data.instances || [];
       state.summary = data.summary || null;
       state.autostart = data.autostart || { enabled: false, path: '' };
@@ -1229,10 +1478,10 @@
       state.lastFetchTime = Date.now();
       renderStats();
       renderTable();
-      const nowStr = new Date().toLocaleTimeString('zh-CN', { hour12: false });
-      $('lastUpdated').textContent = `上次更新: ${nowStr}`;
+      const nowStr = new Date().toLocaleTimeString(t().timeLocale, { hour12: false });
+      $('lastUpdated').textContent = t().lastUpdated(nowStr);
     } catch (err) {
-      toast('刷新失败: ' + err.message, 'err');
+      toast(t().toastScanErr(err.message), 'err');
     } finally {
       state.loading = false;
       $('refreshIcon').classList.remove('spin');
@@ -1248,22 +1497,22 @@
       });
       const data = await resp.json();
       if (data.ok) {
-        toast(`已强行关闭 ${name} (:${port}, PID ${pid})`, 'ok');
+        toast(t().toastKilledOne(name, port, pid), 'ok');
         state.selectedPids.delete(pid);
         state.confirmingPid = null;
         await fetchInstances(true);
       } else {
-        toast(data.error || `关闭 PID ${pid} 失败`, 'err');
+        toast(t().toastKillFail(pid, data.error), 'err');
       }
     } catch (err) {
-      toast('请求失败: ' + err.message, 'err');
+      toast(t().toastReqErr(err.message), 'err');
     }
   }
 
   async function killBatch() {
     const pids = Array.from(state.selectedPids);
     if (!pids.length) return;
-    if (!state.fastKill && !confirm(`确定要强行关闭选中的 ${pids.length} 个服务实例吗？`)) return;
+    if (!state.fastKill && !confirm(t().confirmBatch(pids.length))) return;
     $('batchKillBtn').disabled = true;
     try {
       const resp = await fetch('/api/kill', {
@@ -1275,12 +1524,12 @@
       const results = data.results || [];
       const okCount = results.filter((r) => r.ok).length;
       const failCount = results.length - okCount;
-      if (okCount > 0) toast(`成功关闭 ${okCount} 个实例` + (failCount ? `（${failCount} 个失败）` : ''), failCount ? 'err' : 'ok');
-      else toast('未能关闭选中的实例', 'err');
+      if (okCount > 0) toast(t().toastBatchDone(okCount, failCount), failCount ? 'err' : 'ok');
+      else toast(t().toastBatchNone, 'err');
       state.selectedPids.clear();
       await fetchInstances(true);
     } catch (err) {
-      toast('批量关闭失败: ' + err.message, 'err');
+      toast(t().toastBatchErr(err.message), 'err');
     } finally {
       $('batchKillBtn').disabled = false;
     }
@@ -1298,12 +1547,12 @@
       if (data.ok) {
         state.autostart.enabled = !!data.enabled;
         $('autostartSwitch').classList.toggle('on', state.autostart.enabled);
-        toast(state.autostart.enabled ? '已开启开机自动运行 (Windows Startup)' : '已关闭开机自动运行', 'ok');
+        toast(state.autostart.enabled ? t().toastAutoOn : t().toastAutoOff, 'ok');
       } else {
-        toast('设置失败: ' + (data.error || '未知错误'), 'err');
+        toast(t().toastAutoErr(data.error || 'Unknown error'), 'err');
       }
     } catch (err) {
-      toast('设置失败: ' + err.message, 'err');
+      toast(t().toastAutoErr(err.message), 'err');
     }
   }
 
@@ -1330,6 +1579,14 @@
     renderTable();
   });
 
+  $('langBtn').addEventListener('click', () => {
+    state.lang = state.lang === 'en' ? 'zh' : 'en';
+    localStorage.setItem('pm_lang', state.lang);
+    applyStaticTranslations();
+    renderStats();
+    renderTable();
+  });
+
   $('themeBtn').addEventListener('click', () => {
     const isLight = document.documentElement.getAttribute('data-theme') === 'light';
     if (isLight) {
@@ -1346,7 +1603,7 @@
 
   document.querySelectorAll('.tab').forEach((btn) => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
+      document.querySelectorAll('.tab').forEach((tEl) => tEl.classList.remove('active'));
       btn.classList.add('active');
       state.mode = btn.dataset.mode;
       state.selectedPids.clear();
@@ -1374,7 +1631,7 @@
         added++;
       }
     }
-    if (added === 0) toast('当前没有运行超过 24 小时的开发服务', 'ok');
+    if (added === 0) toast(t().toastNoStale, 'ok');
     renderTable();
   });
 
@@ -1421,7 +1678,7 @@
     const copyBtn = e.target.closest('[data-copy]');
     if (copyBtn) {
       const val = copyBtn.dataset.copy;
-      navigator.clipboard?.writeText(val).then(() => toast('已复制 ' + val, 'ok'));
+      navigator.clipboard?.writeText(val).then(() => toast(t().copiedUrl(val), 'ok'));
       return;
     }
 
@@ -1442,7 +1699,7 @@
       if (state.fastKill || state.confirmingPid === pid) {
         if (state.confirmTimer) clearTimeout(state.confirmTimer);
         killBtn.disabled = true;
-        killBtn.textContent = '关闭中...';
+        killBtn.textContent = t().btnKilling;
         killOne(pid, name, port);
       } else {
         state.confirmingPid = pid;
@@ -1488,6 +1745,8 @@
   });
 
   // Boot
+  applyStaticTranslations();
+  $('loadingCell').textContent = t().scanning;
   $('fastKillSwitch').classList.toggle('on', state.fastKill);
   fetchInstances(false);
   resetAutoRefresh();
