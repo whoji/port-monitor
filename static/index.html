@@ -1,0 +1,1497 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Local Port Monitor — 本地开发端口监控</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<style>
+  :root {
+    --bg: #0b0e14;
+    --bg-elev: #121722;
+    --bg-card: #161c29;
+    --bg-hover: #1d2536;
+    --border: #252f45;
+    --border-subtle: #1c2436;
+    --text: #e6ecf5;
+    --text-muted: #8b98b2;
+    --text-dim: #5d6a84;
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.14);
+    --green: #34d399;
+    --green-soft: rgba(52, 211, 153, 0.14);
+    --amber: #fbbf24;
+    --amber-soft: rgba(251, 191, 36, 0.14);
+    --red: #f87171;
+    --red-strong: #ef4444;
+    --red-soft: rgba(239, 68, 68, 0.14);
+    --purple: #a78bfa;
+    --purple-soft: rgba(167, 139, 250, 0.15);
+    --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    --radius: 10px;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Cascadia Code", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+
+  [data-theme="light"] {
+    --bg: #f4f6fa;
+    --bg-elev: #ffffff;
+    --bg-card: #ffffff;
+    --bg-hover: #f0f4fc;
+    --border: #dce2ee;
+    --border-subtle: #ebeff7;
+    --text: #111827;
+    --text-muted: #52607a;
+    --text-dim: #8b97ae;
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.1);
+    --green: #059669;
+    --green-soft: rgba(5, 150, 105, 0.1);
+    --amber: #d97706;
+    --amber-soft: rgba(217, 119, 6, 0.12);
+    --red: #dc2626;
+    --red-strong: #dc2626;
+    --red-soft: rgba(220, 38, 38, 0.1);
+    --purple: #7c3aed;
+    --purple-soft: rgba(124, 58, 237, 0.1);
+    --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  .wrap {
+    max-width: 1380px;
+    margin: 0 auto;
+    padding: 20px 24px 48px;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo {
+    width: 40px;
+    height: 40px;
+    border-radius: 9px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    display: grid;
+    place-items: center;
+    box-shadow: var(--shadow);
+    flex-shrink: 0;
+    padding: 4px;
+  }
+  .logo img {
+    width: 30px;
+    height: 30px;
+    image-rendering: pixelated;
+    display: block;
+  }
+
+  .brand h1 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .brand .sub {
+    color: var(--text-muted);
+    font-size: 12px;
+    margin-top: 1px;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  /* Stats cards */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  @media (max-width: 900px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 520px) {
+    .stats { grid-template-columns: 1fr; }
+  }
+
+  .stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    box-shadow: var(--shadow);
+  }
+
+  .stat-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .stat-val {
+    font-size: 24px;
+    font-weight: 700;
+    font-family: var(--mono);
+    letter-spacing: -0.02em;
+  }
+
+  .stat-meta {
+    font-size: 11.5px;
+    color: var(--text-dim);
+  }
+
+  /* Controls / Toolbar */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+  }
+
+  .toolbar-left, .toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .tabs {
+    display: inline-flex;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 3px;
+  }
+
+  .tab {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .tab.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .search-box {
+    position: relative;
+  }
+
+  .search-box input {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 6px 10px 6px 30px;
+    font-size: 13px;
+    width: 240px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .search-box input:focus {
+    border-color: var(--accent);
+  }
+
+  .search-box svg {
+    position: absolute;
+    left: 9px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-dim);
+    pointer-events: none;
+  }
+
+  /* Buttons & switches */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg-elev);
+    color: var(--text);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    white-space: nowrap;
+  }
+
+  .btn:hover:not(:disabled) {
+    background: var(--bg-hover);
+    border-color: var(--accent);
+  }
+
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover:not(:disabled) {
+    filter: brightness(1.1);
+    background: var(--accent);
+  }
+
+  .btn-danger {
+    background: var(--red-soft);
+    border-color: rgba(239, 68, 68, 0.35);
+    color: var(--red);
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: var(--red-strong);
+    border-color: var(--red-strong);
+    color: #fff;
+  }
+
+  .btn-danger-solid {
+    background: var(--red-strong);
+    border-color: var(--red-strong);
+    color: #fff;
+  }
+  .btn-danger-solid:hover:not(:disabled) {
+    filter: brightness(1.1);
+    background: var(--red-strong);
+  }
+
+  .btn-chip {
+    padding: 5px 10px;
+    font-size: 12px;
+    border-radius: 999px;
+  }
+  .btn-chip.active {
+    background: var(--amber-soft);
+    border-color: rgba(251, 191, 36, 0.45);
+    color: var(--amber);
+  }
+
+  .btn-icon {
+    padding: 5px 7px;
+    border-radius: 6px;
+  }
+
+  select.ctrl-select {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 12.5px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  /* Toggle switch */
+  .switch-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+    cursor: pointer;
+    user-select: none;
+    padding: 5px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+  }
+
+  .switch {
+    position: relative;
+    width: 32px;
+    height: 18px;
+    border-radius: 999px;
+    background: var(--border);
+    transition: background 0.18s;
+    flex-shrink: 0;
+  }
+
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.18s;
+  }
+
+  .switch.on {
+    background: var(--green);
+  }
+  .switch.on::after {
+    transform: translateX(14px);
+  }
+
+  /* Batch bar */
+  .batch-bar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    border-radius: var(--radius);
+    background: var(--red-soft);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    flex-wrap: wrap;
+  }
+  .batch-bar.visible {
+    display: flex;
+  }
+
+  /* Table */
+  .table-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+
+  .table-scroll {
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 900px;
+  }
+
+  thead th {
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 11px 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-elev);
+    user-select: none;
+    white-space: nowrap;
+  }
+
+  thead th.sortable {
+    cursor: pointer;
+  }
+  thead th.sortable:hover {
+    color: var(--text);
+  }
+  thead th .sort-ind {
+    margin-left: 4px;
+    font-size: 10px;
+    opacity: 0.65;
+  }
+
+  tbody tr.main-row {
+    border-bottom: 1px solid var(--border-subtle);
+    transition: background 0.12s ease;
+  }
+  tbody tr.main-row:hover {
+    background: var(--bg-hover);
+  }
+  tbody tr.main-row.selected {
+    background: rgba(239, 68, 68, 0.07);
+  }
+
+  tbody td {
+    padding: 11px 12px;
+    vertical-align: middle;
+  }
+
+  /* URL cell */
+  .url-cell {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .url-link {
+    font-family: var(--mono);
+    font-weight: 600;
+    font-size: 13.5px;
+    color: var(--accent);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .url-link:hover {
+    text-decoration: underline;
+  }
+
+  .copy-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+    padding: 3px 5px;
+    border-radius: 4px;
+    font-size: 12px;
+    opacity: 0.7;
+  }
+  .copy-btn:hover {
+    opacity: 1;
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  .bind-badges {
+    display: flex;
+    gap: 4px;
+    margin-top: 3px;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .badge-fw {
+    background: var(--purple-soft);
+    color: var(--purple);
+  }
+  .badge-vite {
+    background: rgba(167, 139, 250, 0.16);
+    color: #c4b5fd;
+  }
+  [data-theme="light"] .badge-vite { color: #6d28d9; }
+
+  .badge-node {
+    background: var(--green-soft);
+    color: var(--green);
+  }
+  .badge-py {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .badge-dim {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-weight: 500;
+    font-size: 10.5px;
+    padding: 1px 6px;
+  }
+  .badge-http {
+    background: var(--green-soft);
+    color: var(--green);
+    font-family: var(--mono);
+    font-size: 10.5px;
+    padding: 1px 6px;
+  }
+  .badge-warn {
+    background: var(--amber-soft);
+    color: var(--amber);
+    font-family: var(--mono);
+    font-size: 10.5px;
+    padding: 1px 6px;
+  }
+
+  /* Name cell */
+  .proj-name {
+    font-weight: 600;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .proj-meta {
+    font-size: 11.5px;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    margin-top: 2px;
+    max-width: 280px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Title cell */
+  .app-title {
+    font-weight: 500;
+    color: var(--text);
+    max-width: 290px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .app-title.empty {
+    color: var(--text-dim);
+    font-style: italic;
+    font-weight: 400;
+  }
+
+  /* Uptime cell */
+  .uptime {
+    font-family: var(--mono);
+    font-weight: 600;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .uptime.fresh { color: var(--green); }
+  .uptime.old { color: var(--amber); }
+  .uptime.ancient { color: var(--red); }
+  .uptime-sub {
+    font-size: 11px;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    margin-top: 2px;
+  }
+
+  /* Memory cell */
+  .mem-val {
+    font-family: var(--mono);
+    font-weight: 600;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .mem-bar-bg {
+    width: 84px;
+    height: 4px;
+    border-radius: 99px;
+    background: var(--border);
+    margin-top: 5px;
+    overflow: hidden;
+  }
+  .mem-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: var(--accent);
+  }
+  .mem-bar-fill.med { background: var(--amber); }
+  .mem-bar-fill.high { background: var(--red); }
+
+  /* Action cell */
+  .action-cell {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+
+  .kill-btn {
+    padding: 5px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  .kill-btn.confirming {
+    background: var(--red-strong);
+    border-color: var(--red-strong);
+    color: #fff;
+    animation: pulse 0.8s ease infinite alternate;
+  }
+
+  @keyframes pulse {
+    from { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
+    to { box-shadow: 0 0 0 5px rgba(239, 68, 68, 0); }
+  }
+
+  /* Details drawer row */
+  tr.detail-row {
+    display: none;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+  }
+  tr.detail-row.open {
+    display: table-row;
+  }
+  .detail-box {
+    padding: 12px 18px 14px 44px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 12px 24px;
+    font-size: 12.5px;
+  }
+  .detail-item-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-dim);
+    margin-bottom: 3px;
+  }
+  .detail-code {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 6px 9px;
+    border-radius: 6px;
+    word-break: break-all;
+    color: var(--text);
+  }
+  .tree-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .tree-node {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  /* Empty state */
+  .empty-state {
+    padding: 52px 20px;
+    text-align: center;
+    color: var(--text-muted);
+  }
+  .empty-state h3 {
+    margin: 0 0 6px;
+    color: var(--text);
+    font-size: 16px;
+  }
+
+  /* Toast */
+  .toast-wrap {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 1000;
+  }
+  .toast {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    animation: slideIn 0.18s ease;
+    max-width: 380px;
+  }
+  .toast.ok { border-left: 3px solid var(--green); }
+  .toast.err { border-left: 3px solid var(--red-strong); }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Footer */
+  footer {
+    margin-top: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  .spin {
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo"><img src="/favicon.svg" alt="My Computer" /></div>
+      <div>
+        <h1>Local Port Monitor</h1>
+        <div class="sub">本地开发端口 &amp; npm run dev 实例监控面板</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="switch-wrap" id="autostartToggle" title="切换 Windows 开机自动静默启动">
+        <span>开机自启</span>
+        <div class="switch" id="autostartSwitch"></div>
+      </div>
+      <div class="switch-wrap" id="fastKillToggle" title="开启后点击“强行关闭”将直接结束进程，无需二次确认">
+        <span>免确认强杀</span>
+        <div class="switch" id="fastKillSwitch"></div>
+      </div>
+      <button class="btn btn-icon" id="themeBtn" title="切换明暗主题">🌙</button>
+      <button class="btn btn-primary" id="refreshBtn">
+        <svg id="refreshIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+        刷新
+      </button>
+    </div>
+  </header>
+
+  <section class="stats">
+    <div class="stat-card">
+      <div class="stat-label"><span>运行中的开发服务</span><span>DEV</span></div>
+      <div class="stat-val" id="statDevCount">-</div>
+      <div class="stat-meta" id="statAllCount">全部监听端口: -</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label"><span>开发服务总内存</span><span>RAM</span></div>
+      <div class="stat-val" id="statDevMem">-</div>
+      <div class="stat-meta">包含 npm / cmd 包装进程树</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label"><span>运行最久实例</span><span>UPTIME</span></div>
+      <div class="stat-val" id="statOldest">-</div>
+      <div class="stat-meta" id="statOldestName">-</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label"><span>本监控占用</span><span>SELF</span></div>
+      <div class="stat-val" id="statSelfMem">-</div>
+      <div class="stat-meta" id="statScanMs">扫描耗时: - · 闲置 0% CPU</div>
+    </div>
+  </section>
+
+  <section class="toolbar">
+    <div class="toolbar-left">
+      <div class="tabs">
+        <button class="tab active" data-mode="dev">开发服务 (Dev)</button>
+        <button class="tab" data-mode="all">全部端口 (All)</button>
+      </div>
+      <div class="search-box">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="searchInput" type="text" placeholder="搜索端口、项目名、标题、命令..." />
+      </div>
+      <button class="btn btn-chip" id="staleFilterBtn" title="仅显示运行超过 24 小时的实例">超过 24h</button>
+    </div>
+
+    <div class="toolbar-right">
+      <button class="btn btn-chip" id="selectStaleBtn" title="一键勾选所有运行超过 24 小时的开发服务">勾选 &gt;24h 实例</button>
+      <label style="font-size:12px;color:var(--text-muted);display:flex;align-items:center;gap:5px;">
+        自动刷新
+        <select class="ctrl-select" id="autoRefreshSelect">
+          <option value="0">关闭 (最省资源)</option>
+          <option value="10">10 秒</option>
+          <option value="30" selected>30 秒</option>
+          <option value="60">60 秒</option>
+        </select>
+      </label>
+    </div>
+  </section>
+
+  <section class="batch-bar" id="batchBar">
+    <div>
+      <strong id="batchCountText">已选择 0 个实例</strong>
+      <span style="font-size:12.5px;color:var(--text-muted);margin-left:8px;" id="batchMemText"></span>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="btn" id="clearSelBtn">取消选择</button>
+      <button class="btn btn-danger-solid" id="batchKillBtn">强行关闭选中</button>
+    </div>
+  </section>
+
+  <section class="table-card">
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:36px;"><input type="checkbox" id="selectAllCb" title="全选当前列表可关闭实例" /></th>
+            <th class="sortable" data-sort="port">URL / 端口 <span class="sort-ind"></span></th>
+            <th class="sortable" data-sort="name">项目名称 / 类型 <span class="sort-ind"></span></th>
+            <th class="sortable" data-sort="title">Web App Title <span class="sort-ind"></span></th>
+            <th class="sortable" data-sort="uptime">运行了多久 <span class="sort-ind"></span></th>
+            <th class="sortable" data-sort="memory">内存占用 <span class="sort-ind"></span></th>
+            <th style="text-align:right;">操作</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <tr><td colspan="7" class="empty-state">正在扫描本地端口...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    <div id="footerInfo">按需扫描：关闭本页面后后台零轮询、零 CPU 占用。</div>
+    <div id="lastUpdated">上次更新: -</div>
+  </footer>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+(() => {
+  const state = {
+    mode: 'dev',            // 'dev' | 'all'
+    instances: [],
+    summary: null,
+    autostart: { enabled: false, path: '' },
+    search: '',
+    staleOnly: false,
+    sortKey: 'uptime',
+    sortDir: 'desc',        // oldest first so forgotten dev servers stand out!
+    selectedPids: new Set(),
+    expandedKeys: new Set(),
+    confirmingPid: null,
+    confirmTimer: null,
+    fastKill: localStorage.getItem('pm_fast_kill') === '1',
+    refreshSec: Number(localStorage.getItem('pm_refresh_sec') ?? 30),
+    refreshTimer: null,
+    lastFetchTime: 0,
+    loading: false,
+  };
+
+  // Theme init
+  const savedTheme = localStorage.getItem('pm_theme') || 'dark';
+  if (savedTheme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  function formatBytes(bytes) {
+    if (!bytes || bytes <= 0) return '0 MB';
+    const mb = bytes / 1048576;
+    if (mb >= 1024) return (mb / 1024).toFixed(2) + ' GB';
+    if (mb >= 100) return Math.round(mb) + ' MB';
+    return mb.toFixed(1) + ' MB';
+  }
+
+  function formatDuration(sec) {
+    if (sec == null || sec < 0) return '未知';
+    const d = Math.floor(sec / 86400);
+    const h = Math.floor((sec % 86400) / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = Math.floor(sec % 60);
+    if (d > 0) return `${d}天 ${h}小时`;
+    if (h > 0) return `${h}小时 ${m}分`;
+    if (m > 0) return `${m}分 ${String(s).padStart(2, '0')}秒`;
+    return `${s}秒`;
+  }
+
+  function formatStartTime(ts) {
+    if (!ts) return '';
+    const d = new Date(ts * 1000);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getMonth() + 1}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function uptimeClass(sec) {
+    if (sec == null) return '';
+    if (sec >= 7 * 86400) return 'ancient';
+    if (sec >= 86400) return 'old';
+    return 'fresh';
+  }
+
+  function fwBadgeClass(fw) {
+    const f = (fw || '').toLowerCase();
+    if (f.includes('vite')) return 'badge-vite';
+    if (f.includes('node') || f.includes('next') || f.includes('nuxt') || f.includes('bun')) return 'badge-node';
+    if (f.includes('python') || f.includes('flask') || f.includes('django') || f.includes('uvicorn')) return 'badge-py';
+    return 'badge-fw';
+  }
+
+  function toast(msg, type = 'ok') {
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.textContent = msg;
+    $('toastWrap').appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = '0';
+      el.style.transition = 'opacity 0.2s';
+      setTimeout(() => el.remove(), 220);
+    }, 3200);
+  }
+
+  function getLiveUptime(inst) {
+    if (inst.uptime_seconds == null) return null;
+    const elapsed = Math.max(0, Math.floor((Date.now() - state.lastFetchTime) / 1000));
+    return inst.uptime_seconds + elapsed;
+  }
+
+  function getFilteredInstances() {
+    const q = state.search.trim().toLowerCase();
+    let list = state.instances.filter((inst) => {
+      if (state.staleOnly) {
+        const up = getLiveUptime(inst);
+        if (up == null || up < 86400) return false;
+      }
+      if (!q) return true;
+      const hay = [
+        inst.port,
+        inst.url,
+        inst.name,
+        inst.package_name,
+        inst.framework,
+        inst.title,
+        inst.exe_name,
+        inst.cmdline,
+        inst.project_dir,
+        inst.pid,
+      ].join(' ').toLowerCase();
+      return hay.includes(q);
+    });
+
+    const dir = state.sortDir === 'asc' ? 1 : -1;
+    list.sort((a, b) => {
+      // Keep self monitor at the bottom in "all" mode
+      if (a.is_self !== b.is_self) return a.is_self ? 1 : -1;
+      let va, vb;
+      switch (state.sortKey) {
+        case 'port': va = a.port; vb = b.port; break;
+        case 'name': va = (a.name || '').toLowerCase(); vb = (b.name || '').toLowerCase(); break;
+        case 'title': va = (a.title || '').toLowerCase(); vb = (b.title || '').toLowerCase(); break;
+        case 'memory': va = a.tree_memory_bytes || 0; vb = b.tree_memory_bytes || 0; break;
+        case 'uptime':
+        default:
+          va = a.uptime_seconds ?? -1; vb = b.uptime_seconds ?? -1; break;
+      }
+      if (va < vb) return -1 * dir;
+      if (va > vb) return 1 * dir;
+      return a.port - b.port;
+    });
+    return list;
+  }
+
+  function renderStats() {
+    const s = state.summary;
+    if (!s) return;
+    $('statDevCount').textContent = s.dev_count;
+    $('statAllCount').textContent = `全部监听端口: ${s.all_count}`;
+    $('statDevMem').textContent = formatBytes(s.dev_memory_bytes);
+    $('statSelfMem').textContent = formatBytes(s.self_memory_bytes);
+    $('statScanMs').textContent = `本次扫描 ${state.scanMs ?? '-'} ms · 闲置 0% CPU`;
+
+    // Find oldest dev server
+    const devs = state.instances.filter((i) => i.is_dev && i.uptime_seconds != null);
+    if (devs.length > 0) {
+      devs.sort((a, b) => (b.uptime_seconds || 0) - (a.uptime_seconds || 0));
+      const top = devs[0];
+      $('statOldest').textContent = formatDuration(getLiveUptime(top));
+      $('statOldestName').textContent = `${top.name} (:${top.port})`;
+    } else {
+      $('statOldest').textContent = '0';
+      $('statOldestName').textContent = '暂无运行中的开发服务';
+    }
+
+    $('autostartSwitch').classList.toggle('on', !!state.autostart.enabled);
+    $('fastKillSwitch').classList.toggle('on', !!state.fastKill);
+  }
+
+  function renderBatchBar(filtered) {
+    const validPids = new Set(filtered.filter((i) => !i.protected && !i.is_self).map((i) => i.pid));
+    for (const p of Array.from(state.selectedPids)) {
+      if (!validPids.has(p)) state.selectedPids.delete(p);
+    }
+    const count = state.selectedPids.size;
+    $('batchBar').classList.toggle('visible', count > 0);
+    if (count > 0) {
+      let mem = 0;
+      const seenRoots = new Set();
+      for (const inst of filtered) {
+        if (state.selectedPids.has(inst.pid) && !seenRoots.has(inst.kill_root_pid)) {
+          seenRoots.add(inst.kill_root_pid);
+          mem += inst.tree_memory_bytes || 0;
+        }
+      }
+      $('batchCountText').textContent = `已选择 ${count} 个实例`;
+      $('batchMemText').textContent = `预计释放约 ${formatBytes(mem)} 内存`;
+    }
+    const selectableCount = validPids.size;
+    $('selectAllCb').checked = selectableCount > 0 && count === selectableCount;
+    $('selectAllCb').indeterminate = count > 0 && count < selectableCount;
+  }
+
+  function renderSortHeaders() {
+    document.querySelectorAll('thead th.sortable').forEach((th) => {
+      const ind = th.querySelector('.sort-ind');
+      if (th.dataset.sort === state.sortKey) {
+        ind.textContent = state.sortDir === 'asc' ? '▲' : '▼';
+      } else {
+        ind.textContent = '';
+      }
+    });
+  }
+
+  function renderTable() {
+    const filtered = getFilteredInstances();
+    renderSortHeaders();
+    renderBatchBar(filtered);
+
+    const tbody = $('tableBody');
+    if (filtered.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="7" class="empty-state">
+            <h3>${state.search || state.staleOnly ? '没有匹配的端口实例' : '当前没有运行中的本地开发服务 🎉'}</h3>
+            <div>${state.mode === 'dev' ? '所有 npm run dev / Vite / Node / Python 端口都很干净。你可以切换到「全部端口」查看系统或其他应用端口。' : '未发现符合条件的监听端口。'}</div>
+          </td>
+        </tr>`;
+      return;
+    }
+
+    const maxMem = Math.max(...filtered.map((i) => i.tree_memory_bytes || 0), 256 * 1048576);
+    const rowsHtml = [];
+
+    for (const inst of filtered) {
+      const rowKey = `${inst.port}-${inst.pid}`;
+      const isExpanded = state.expandedKeys.has(rowKey);
+      const isSelected = state.selectedPids.has(inst.pid);
+      const canKill = !inst.protected && !inst.is_self;
+      const liveUp = getLiveUptime(inst);
+      const memBytes = inst.tree_memory_bytes || inst.memory_bytes || 0;
+      const memPct = Math.min(100, Math.round((memBytes / maxMem) * 100));
+      const memMB = memBytes / 1048576;
+      const memBarCls = memMB > 300 ? 'high' : memMB > 150 ? 'med' : '';
+      const isConfirming = state.confirmingPid === inst.pid;
+
+      const bindBadges = (inst.bind_ips || []).map((ip) => `<span class="badge badge-dim">${esc(ip)}</span>`).join('');
+      const httpBadge = inst.is_http
+        ? `<span class="badge ${inst.http_status >= 400 ? 'badge-warn' : 'badge-http'}">HTTP ${inst.http_status}</span>`
+        : `<span class="badge badge-dim">TCP</span>`;
+
+      const titleText = inst.title
+        ? `<div class="app-title" title="${esc(inst.title)}">${esc(inst.title)}</div>`
+        : `<div class="app-title empty">${inst.is_http ? '(无页面标题)' : '(非网页服务)'}</div>`;
+
+      const treeCountBadge = inst.tree_pids && inst.tree_pids.length > 1
+        ? `<span class="badge badge-dim" title="包含父级 npm/cmd 包装及子进程，强杀时将一并清理">${inst.tree_pids.length} 进程</span>`
+        : '';
+
+      const actionHtml = inst.is_self
+        ? `<span class="badge badge-http">本面板</span>`
+        : inst.protected
+          ? `<span class="badge badge-dim" title="系统关键进程已保护">系统保护</span>`
+          : `<button class="btn btn-danger kill-btn ${isConfirming ? 'confirming' : ''}" data-kill-pid="${inst.pid}" data-kill-name="${esc(inst.name)}" data-kill-port="${inst.port}">
+               ${isConfirming ? '确认强杀?' : '强行关闭'}
+             </button>`;
+
+      rowsHtml.push(`
+        <tr class="main-row ${isSelected ? 'selected' : ''}" data-row-key="${rowKey}">
+          <td>
+            <input type="checkbox" class="row-cb" data-pid="${inst.pid}" ${isSelected ? 'checked' : ''} ${canKill ? '' : 'disabled'} />
+          </td>
+          <td>
+            <div class="url-cell">
+              <a class="url-link" href="${esc(inst.url)}" target="_blank" rel="noopener noreferrer">${esc(inst.url.replace(/^http:\/\//, ''))}</a>
+              <button class="copy-btn" data-copy="${esc(inst.url)}" title="复制 URL">📋</button>
+            </div>
+            <div class="bind-badges">${bindBadges}${httpBadge}</div>
+          </td>
+          <td>
+            <div class="proj-name">
+              <span>${esc(inst.name)}</span>
+              <span class="badge ${fwBadgeClass(inst.framework)}">${esc(inst.framework)}</span>
+              ${treeCountBadge}
+            </div>
+            <div class="proj-meta" title="${esc(inst.project_dir || inst.cmdline || inst.exe_name)}">
+              PID ${inst.pid}${inst.has_wrapper ? ` ← ${inst.kill_root_pid}` : ''} · ${esc(inst.exe_name)}${inst.package_name && inst.package_name !== inst.name ? ` · pkg:${esc(inst.package_name)}` : ''}
+            </div>
+          </td>
+          <td>
+            ${titleText}
+            <div class="proj-meta">${esc(inst.content_type || '')}</div>
+          </td>
+          <td>
+            <div class="uptime ${uptimeClass(liveUp)}" data-uptime-pid="${inst.pid}" data-base-uptime="${inst.uptime_seconds ?? ''}">
+              ${formatDuration(liveUp)}
+            </div>
+            <div class="uptime-sub">${inst.create_time ? '启动于 ' + formatStartTime(inst.create_time) : ''}</div>
+          </td>
+          <td>
+            <div class="mem-val">${formatBytes(memBytes)}</div>
+            <div class="mem-bar-bg"><div class="mem-bar-fill ${memBarCls}" style="width:${memPct}%"></div></div>
+          </td>
+          <td>
+            <div class="action-cell">
+              <button class="btn btn-icon" data-toggle-detail="${rowKey}" title="查看命令与进程树">${isExpanded ? '▴' : '▾'}</button>
+              ${actionHtml}
+            </div>
+          </td>
+        </tr>
+        <tr class="detail-row ${isExpanded ? 'open' : ''}" data-detail-key="${rowKey}">
+          <td colspan="7">
+            <div class="detail-box">
+              <div>
+                <div class="detail-item-label">工作目录 / 项目路径</div>
+                <div class="detail-code">${esc(inst.project_dir || inst.cwd || '(无权限或不可用)')}</div>
+              </div>
+              <div>
+                <div class="detail-item-label">启动命令行</div>
+                <div class="detail-code">${esc(inst.cmdline || inst.exe_path || '(无权限读取)')}</div>
+              </div>
+              <div style="grid-column: 1 / -1;">
+                <div class="detail-item-label">关联进程树 (强行关闭将终止整棵树，释放全部内存，不影响终端/IDE)</div>
+                <div class="tree-list">
+                  ${(inst.tree_nodes || []).map((n) => `
+                    <div class="tree-node">
+                      <span>
+                        <strong>PID ${n.pid}</strong> · ${esc(n.name)}
+                        ${n.is_kill_root ? '<span class="badge badge-warn">强杀根节点</span>' : ''}
+                        ${n.is_listener ? '<span class="badge badge-http">监听端口</span>' : ''}
+                        <span style="color:var(--text-dim);margin-left:6px;">${esc((n.cmdline || '').slice(0, 120))}</span>
+                      </span>
+                      <span>${formatBytes(n.memory_bytes)}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          </td>
+        </tr>
+      `);
+    }
+
+    tbody.innerHTML = rowsHtml.join('');
+  }
+
+  async function fetchInstances(silent = false) {
+    if (state.loading) return;
+    state.loading = true;
+    if (!silent) $('refreshIcon').classList.add('spin');
+    try {
+      const url = `/api/instances?all=${state.mode === 'all' ? '1' : '0'}`;
+      const resp = await fetch(url, { cache: 'no-store' });
+      const data = await resp.json();
+      if (!data.ok) throw new Error(data.error || '扫描失败');
+      state.instances = data.instances || [];
+      state.summary = data.summary || null;
+      state.autostart = data.autostart || { enabled: false, path: '' };
+      state.scanMs = data.scan_ms;
+      state.lastFetchTime = Date.now();
+      renderStats();
+      renderTable();
+      const nowStr = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+      $('lastUpdated').textContent = `上次更新: ${nowStr}`;
+    } catch (err) {
+      toast('刷新失败: ' + err.message, 'err');
+    } finally {
+      state.loading = false;
+      $('refreshIcon').classList.remove('spin');
+    }
+  }
+
+  async function killOne(pid, name, port) {
+    try {
+      const resp = await fetch('/api/kill', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pid, kill_tree: true }),
+      });
+      const data = await resp.json();
+      if (data.ok) {
+        toast(`已强行关闭 ${name} (:${port}, PID ${pid})`, 'ok');
+        state.selectedPids.delete(pid);
+        state.confirmingPid = null;
+        await fetchInstances(true);
+      } else {
+        toast(data.error || `关闭 PID ${pid} 失败`, 'err');
+      }
+    } catch (err) {
+      toast('请求失败: ' + err.message, 'err');
+    }
+  }
+
+  async function killBatch() {
+    const pids = Array.from(state.selectedPids);
+    if (!pids.length) return;
+    if (!state.fastKill && !confirm(`确定要强行关闭选中的 ${pids.length} 个服务实例吗？`)) return;
+    $('batchKillBtn').disabled = true;
+    try {
+      const resp = await fetch('/api/kill', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pids, kill_tree: true }),
+      });
+      const data = await resp.json();
+      const results = data.results || [];
+      const okCount = results.filter((r) => r.ok).length;
+      const failCount = results.length - okCount;
+      if (okCount > 0) toast(`成功关闭 ${okCount} 个实例` + (failCount ? `（${failCount} 个失败）` : ''), failCount ? 'err' : 'ok');
+      else toast('未能关闭选中的实例', 'err');
+      state.selectedPids.clear();
+      await fetchInstances(true);
+    } catch (err) {
+      toast('批量关闭失败: ' + err.message, 'err');
+    } finally {
+      $('batchKillBtn').disabled = false;
+    }
+  }
+
+  async function toggleAutostart() {
+    const next = !state.autostart.enabled;
+    try {
+      const resp = await fetch('/api/autostart', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled: next }),
+      });
+      const data = await resp.json();
+      if (data.ok) {
+        state.autostart.enabled = !!data.enabled;
+        $('autostartSwitch').classList.toggle('on', state.autostart.enabled);
+        toast(state.autostart.enabled ? '已开启开机自动运行 (Windows Startup)' : '已关闭开机自动运行', 'ok');
+      } else {
+        toast('设置失败: ' + (data.error || '未知错误'), 'err');
+      }
+    } catch (err) {
+      toast('设置失败: ' + err.message, 'err');
+    }
+  }
+
+  function resetAutoRefresh() {
+    if (state.refreshTimer) clearInterval(state.refreshTimer);
+    state.refreshTimer = null;
+    if (state.refreshSec > 0) {
+      state.refreshTimer = setInterval(() => {
+        if (!document.hidden) fetchInstances(true);
+      }, state.refreshSec * 1000);
+    }
+  }
+
+  // Event listeners
+  $('refreshBtn').addEventListener('click', () => fetchInstances(false));
+
+  $('autostartToggle').addEventListener('click', toggleAutostart);
+
+  $('fastKillToggle').addEventListener('click', () => {
+    state.fastKill = !state.fastKill;
+    localStorage.setItem('pm_fast_kill', state.fastKill ? '1' : '0');
+    $('fastKillSwitch').classList.toggle('on', state.fastKill);
+    state.confirmingPid = null;
+    renderTable();
+  });
+
+  $('themeBtn').addEventListener('click', () => {
+    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    if (isLight) {
+      document.documentElement.removeAttribute('data-theme');
+      localStorage.setItem('pm_theme', 'dark');
+      $('themeBtn').textContent = '🌙';
+    } else {
+      document.documentElement.setAttribute('data-theme', 'light');
+      localStorage.setItem('pm_theme', 'light');
+      $('themeBtn').textContent = '☀️';
+    }
+  });
+  $('themeBtn').textContent = savedTheme === 'light' ? '☀️' : '🌙';
+
+  document.querySelectorAll('.tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
+      btn.classList.add('active');
+      state.mode = btn.dataset.mode;
+      state.selectedPids.clear();
+      fetchInstances(false);
+    });
+  });
+
+  $('searchInput').addEventListener('input', (e) => {
+    state.search = e.target.value;
+    renderTable();
+  });
+
+  $('staleFilterBtn').addEventListener('click', () => {
+    state.staleOnly = !state.staleOnly;
+    $('staleFilterBtn').classList.toggle('active', state.staleOnly);
+    renderTable();
+  });
+
+  $('selectStaleBtn').addEventListener('click', () => {
+    let added = 0;
+    for (const inst of getFilteredInstances()) {
+      const up = getLiveUptime(inst);
+      if (inst.is_dev && !inst.protected && !inst.is_self && up != null && up >= 86400) {
+        state.selectedPids.add(inst.pid);
+        added++;
+      }
+    }
+    if (added === 0) toast('当前没有运行超过 24 小时的开发服务', 'ok');
+    renderTable();
+  });
+
+  $('clearSelBtn').addEventListener('click', () => {
+    state.selectedPids.clear();
+    renderTable();
+  });
+
+  $('batchKillBtn').addEventListener('click', killBatch);
+
+  $('selectAllCb').addEventListener('change', (e) => {
+    const checked = e.target.checked;
+    for (const inst of getFilteredInstances()) {
+      if (!inst.protected && !inst.is_self) {
+        if (checked) state.selectedPids.add(inst.pid);
+        else state.selectedPids.delete(inst.pid);
+      }
+    }
+    renderTable();
+  });
+
+  $('autoRefreshSelect').value = String(state.refreshSec);
+  $('autoRefreshSelect').addEventListener('change', (e) => {
+    state.refreshSec = Number(e.target.value);
+    localStorage.setItem('pm_refresh_sec', String(state.refreshSec));
+    resetAutoRefresh();
+  });
+
+  document.querySelectorAll('thead th.sortable').forEach((th) => {
+    th.addEventListener('click', () => {
+      const key = th.dataset.sort;
+      if (state.sortKey === key) {
+        state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+      } else {
+        state.sortKey = key;
+        state.sortDir = (key === 'uptime' || key === 'memory') ? 'desc' : 'asc';
+      }
+      renderTable();
+    });
+  });
+
+  // Delegated table events
+  $('tableBody').addEventListener('click', (e) => {
+    const copyBtn = e.target.closest('[data-copy]');
+    if (copyBtn) {
+      const val = copyBtn.dataset.copy;
+      navigator.clipboard?.writeText(val).then(() => toast('已复制 ' + val, 'ok'));
+      return;
+    }
+
+    const detailBtn = e.target.closest('[data-toggle-detail]');
+    if (detailBtn) {
+      const key = detailBtn.dataset.toggleDetail;
+      if (state.expandedKeys.has(key)) state.expandedKeys.delete(key);
+      else state.expandedKeys.add(key);
+      renderTable();
+      return;
+    }
+
+    const killBtn = e.target.closest('[data-kill-pid]');
+    if (killBtn) {
+      const pid = Number(killBtn.dataset.killPid);
+      const name = killBtn.dataset.killName;
+      const port = killBtn.dataset.killPort;
+      if (state.fastKill || state.confirmingPid === pid) {
+        if (state.confirmTimer) clearTimeout(state.confirmTimer);
+        killBtn.disabled = true;
+        killBtn.textContent = '关闭中...';
+        killOne(pid, name, port);
+      } else {
+        state.confirmingPid = pid;
+        if (state.confirmTimer) clearTimeout(state.confirmTimer);
+        state.confirmTimer = setTimeout(() => {
+          if (state.confirmingPid === pid) {
+            state.confirmingPid = null;
+            renderTable();
+          }
+        }, 3500);
+        renderTable();
+      }
+      return;
+    }
+  });
+
+  $('tableBody').addEventListener('change', (e) => {
+    const cb = e.target.closest('.row-cb');
+    if (!cb) return;
+    const pid = Number(cb.dataset.pid);
+    if (cb.checked) state.selectedPids.add(pid);
+    else state.selectedPids.delete(pid);
+    renderTable();
+  });
+
+  // Live uptime ticker every 1s (pure client-side, zero network calls)
+  setInterval(() => {
+    if (document.hidden || !state.lastFetchTime) return;
+    const elapsed = Math.max(0, Math.floor((Date.now() - state.lastFetchTime) / 1000));
+    document.querySelectorAll('[data-uptime-pid]').forEach((el) => {
+      const base = el.dataset.baseUptime;
+      if (base !== '') {
+        el.textContent = formatDuration(Number(base) + elapsed);
+      }
+    });
+  }, 1000);
+
+  // Refresh immediately when tab becomes visible again (if > 15s old)
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && Date.now() - state.lastFetchTime > 15000) {
+      fetchInstances(true);
+    }
+  });
+
+  // Boot
+  $('fastKillSwitch').classList.toggle('on', state.fastKill);
+  fetchInstances(false);
+  resetAutoRefresh();
+})();
+</script>
+</body>
+</html>

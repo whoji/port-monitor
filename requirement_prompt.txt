@@ -1,0 +1,8 @@
+- 我经常在本地开发游戏，用vibe coding (antigravity, claude code, etc)
+- 很多都是基于浏览器的npm run dev，这样就有很多localhost:5173这样的运行着的东西
+- 很多都是agent给我背景里开的。多了就track不过来，也浪费我本地电脑的资源和内存
+- 我要一个基于web页面的东西，可以list所有localhost这样的instance, 或者运行这个调试的东西。每个端口.
+- 需要列出来一个表格，url name, web app title, 运行了多久了，然后还要有强行关闭的按钮
+- 最好一开机就自动运行。
+- 需要耗费非常少的运行资源
+- 然后我可以随时用这个Web interface来查看和关闭我的npm run dev或者其他npm开的localhost之类的instance.
